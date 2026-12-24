@@ -181,18 +181,21 @@ class Hx711:
     mean := (l.reduce: | a b | a + b) / l.size
     return mean
 
+  /**
+  Removes the element that is furthest from the mean, if it is further away
+    than 1.5 interquartile ranges.
+  */
   remove-outlier_ l/List -> List:
-    removed := false
-    result := []
     iqr := interquartile-range_ l
     mn := mean_ l
-    l.do:
-      if removed:
-        result.add it
-      else:
-        difference := (it - mn).abs
-        if difference > 1.5 * iqr:
-          removed = true
-        else:
-          result.add it
-    return result
+    furthest := 0
+    furthest-difference := 0.0
+    l.size.repeat:
+      difference := (l[it] - mn).abs
+      if difference > furthest-difference:
+        furthest = it
+        furthest-difference = difference
+    // An outlier also moves the mean away from the good elements, so only the
+    // element that is furthest away can be removed safely.
+    if furthest-difference <= 1.5 * iqr: return l
+    return l[..furthest] + l[furthest + 1..]
